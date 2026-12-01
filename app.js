@@ -1,9 +1,9 @@
 /* Glamis Staff Help: unlocks the encrypted content bundle and renders it. */
 (function () {
   'use strict';
-  var VER = '2e5124703f';
+  var VER = '0d9543f963';
   var K_KEY = 'gdrh.k', K_SALT = 'gdrh.s', K_LANG = 'gdrh.lang', K_CL = 'gdrh.cl.', K_NAME = 'gdrh.name', K_Q = 'gdrh.q';
-  var GROUPS = ['checklist', 'handbook', 'howto', 'quickref'];
+  var GROUPS = ['checklist', 'training', 'handbook', 'howto', 'quickref'];
 
   var T = {
     en: {
@@ -16,9 +16,10 @@
       search: 'Search', searchPh: 'Search checklists, how-tos, the handbook…', noRes: 'No results. Try fewer or different words.',
       typeMore: 'Type a word or two, like "hold", "cancel" or "propane".',
       menu: 'Menu', close: 'Close', otp: 'On this page', updated: 'Updated', prev: 'Previous', next: 'Next',
-      groups: { checklist: 'Counter checklists', howto: 'How-to guides', handbook: 'Staff Handbook', quickref: 'Quick references' },
+      groups: { checklist: 'Counter checklists', training: 'Training', howto: 'How-to guides', handbook: 'Staff Handbook', quickref: 'Quick references' },
       groupDesc: {
         checklist: 'Tap through each rental, step by step.',
+        training: 'Short explainers and a quick quiz on the steps we keep missing. Sign off when you pass.',
         howto: 'How to do things in each program we use.',
         handbook: 'Every policy and procedure, chapter by chapter.',
         quickref: 'Prices and rules at a glance.'
@@ -52,7 +53,11 @@
       dropNeedName: 'Add your name first.', dropNeedFiles: 'Choose at least one photo or video first.',
       dropKeep: 'Uploading. Keep this page open until every file says Done.',
       dropAll: 'All uploaded. Thanks!', dropMore: 'These are all uploaded. To send more, tap Choose photos or videos.', dropSome: "Some files didn't upload. Check your signal and tap Retry.",
-      dropOff: "Uploads aren't set up on the site yet. Tell a manager."
+      dropOff: "Uploads aren't set up on the site yet. Tell a manager.",
+      xpPlay: 'Play', xpPause: 'Pause', xpPrev: 'Back', xpNext: 'Next', xpAgain: 'Watch again',
+      qzRight: 'Right.', qzWrong: 'Not quite. Try again.', qzDone: 'All right! Sign off below.',
+      qzSignTitle: 'Sign off', qzSignIntro: 'Your name and the date go to the managers, so they know you did this one.',
+      qzSign: 'Sign off: I did this training', qzSigned: 'Signed off. Thanks!', qzSignedOn: 'You signed off on this one on', qzNeedName: 'Add your name first.'
     },
     es: {
       app: 'Ayuda al personal', appShort: 'Ayuda', lockSub: 'Glamis Dunes Rentals · solo personal', pw: 'Contraseña del personal', show: 'Ver',
@@ -64,9 +69,10 @@
       search: 'Buscar', searchPh: 'Busca en listas, guías y el manual…', noRes: 'Sin resultados. Prueba con menos palabras u otras.',
       typeMore: 'Escribe una o dos palabras, como "retención", "cancelar" o "propano".',
       menu: 'Menú', close: 'Cerrar', otp: 'En esta página', updated: 'Actualizado', prev: 'Anterior', next: 'Siguiente',
-      groups: { checklist: 'Listas de mostrador', howto: 'Guías de programas', handbook: 'Manual del personal', quickref: 'Referencias rápidas' },
+      groups: { checklist: 'Listas de mostrador', training: 'Capacitación', howto: 'Guías de programas', handbook: 'Manual del personal', quickref: 'Referencias rápidas' },
       groupDesc: {
         checklist: 'Cada renta, paso a paso. Toca para marcar.',
+        training: 'Explicaciones cortas y un quiz rápido sobre los pasos que más se nos pasan. Firma cuando pases.',
         howto: 'Cómo hacer las cosas en cada programa que usamos.',
         handbook: 'Todas las políticas y procedimientos, capítulo por capítulo.',
         quickref: 'Precios y reglas de un vistazo.'
@@ -100,7 +106,11 @@
       dropNeedName: 'Primero escribe tu nombre.', dropNeedFiles: 'Primero elige al menos una foto o un video.',
       dropKeep: 'Subiendo. Deja esta página abierta hasta que cada archivo diga Listo.',
       dropAll: 'Todo se subió. ¡Gracias!', dropMore: 'Ya se subieron todos. Para mandar más, toca Elegir fotos o videos.', dropSome: 'Algunos archivos no se subieron. Revisa tu señal y toca Reintentar.',
-      dropOff: 'Las subidas todavía no están listas en el sitio. Avísale a un gerente.'
+      dropOff: 'Las subidas todavía no están listas en el sitio. Avísale a un gerente.',
+      xpPlay: 'Reproducir', xpPause: 'Pausa', xpPrev: 'Atrás', xpNext: 'Siguiente', xpAgain: 'Ver otra vez',
+      qzRight: 'Correcto.', qzWrong: 'Casi. Inténtalo otra vez.', qzDone: '¡Todo correcto! Firma abajo.',
+      qzSignTitle: 'Firmar', qzSignIntro: 'Tu nombre y la fecha les llegan a los gerentes, para que sepan que hiciste esta.',
+      qzSign: 'Firmar: hice esta capacitación', qzSigned: 'Firmado. ¡Gracias!', qzSignedOn: 'Firmaste esta el', qzNeedName: 'Primero escribe tu nombre.'
     }
   };
 
@@ -332,8 +342,105 @@
     main.innerHTML = h;
     if (p.pdf) addDownload($('#content'), p.pdf);
     enhance($('#content'), slug, grp);
+    initTraining($('#content'), slug);
     var dz = $('.drop', $('#content')); if (dz) mountDrop(dz, slug);
     if (DATA.log) addFeedback($('#content'), slug);
+  }
+
+
+  /* ---------- training: explainers (frames that play like a short clip) and quizzes with a sign-off ----------
+     Content markup (training pages): <div class="xp"><div class="xf" data-s="7">a mock screen<p class="xc">caption</p></div>...</div>
+     and <div class="quiz" data-mod="key"><div class="q" data-a="b"><p class="qt">question</p><ul class="qo"><li data-k="a">...</li>...</ul><p class="qx">why</p></div>...</div>.
+     When every question is answered right, a sign-off posts a "Training sign-off" row to the staff log (name, module, first-try score). */
+  var K_TR = 'gdrh.tr.';
+  function initTraining(root, slug) {
+    $$('.xp', root).forEach(mountExplainer);
+    $$('.quiz', root).forEach(function (qz) { mountQuiz(qz, slug); });
+  }
+  function mountExplainer(xp) {
+    var fr = $$('.xf', xp); if (!fr.length) return;
+    var i = 0, playing = false, ended = false, t0 = 0, dur = 0, raf = 0;
+    var bar = document.createElement('div'); bar.className = 'xpbar';
+    bar.innerHTML = fr.map(function () { return '<span><i></i></span>'; }).join('');
+    var ctl = document.createElement('div'); ctl.className = 'xpctl';
+    ctl.innerHTML = '<button type="button" class="btn" data-x="prev">‹ ' + esc(t('xpPrev')) + '</button>' +
+      '<button type="button" class="btn solid" data-x="play">' + esc(t('xpPlay')) + '</button>' +
+      '<button type="button" class="btn" data-x="next">' + esc(t('xpNext')) + ' ›</button>';
+    xp.insertBefore(bar, xp.firstChild); xp.appendChild(ctl);
+    var segs = $$('span', bar), playBtn = $('[data-x=play]', ctl);
+    function fill(k, p) { $('i', segs[k]).style.width = (p * 100) + '%'; }
+    function show(n) {
+      i = Math.max(0, Math.min(fr.length - 1, n));
+      fr.forEach(function (f, k) { f.classList.toggle('on', k === i); });
+      segs.forEach(function (s, k) { fill(k, k < i ? 1 : 0); });
+    }
+    function start() {
+      dur = (parseFloat(fr[i].getAttribute('data-s')) || 7) * 1000; t0 = Date.now();
+      cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
+    }
+    function tick() {
+      if (!playing) return;
+      var p = Math.min(1, (Date.now() - t0) / dur); fill(i, p);
+      if (p < 1) { raf = requestAnimationFrame(tick); return; }
+      if (i < fr.length - 1) { show(i + 1); start(); }
+      else { stop(); ended = true; playBtn.textContent = t('xpAgain'); }
+    }
+    function stop() { playing = false; cancelAnimationFrame(raf); playBtn.textContent = t('xpPlay'); }
+    function play() { if (ended) { ended = false; show(0); } playing = true; playBtn.textContent = t('xpPause'); start(); }
+    ctl.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      var x = b.getAttribute('data-x');
+      if (x === 'play') { if (playing) stop(); else play(); return; }
+      var was = playing; stop(); ended = false; show(i + (x === 'next' ? 1 : -1)); if (was) play();
+    });
+    show(0);
+  }
+  function mountQuiz(qz, slug) {
+    var qs = $$('.q', qz), mod = qz.getAttribute('data-mod') || '', sec = qz.closest('section.sec');
+    var first = {}, done = {};
+    qs.forEach(function (q, n) {
+      var a = q.getAttribute('data-a'), x = $('.qx', q), msg = document.createElement('p');
+      msg.className = 'msg qm'; if (x) x.hidden = true;
+      $$('.qo > li', q).forEach(function (li) {
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'qb';
+        b.setAttribute('data-k', li.getAttribute('data-k') || ''); b.innerHTML = li.innerHTML; li.innerHTML = ''; li.appendChild(b);
+      });
+      q.appendChild(msg);
+      q.addEventListener('click', function (e) {
+        var b = e.target.closest('button.qb'); if (!b || done[n]) return;
+        var ok = b.getAttribute('data-k') === a;
+        if (!(n in first)) first[n] = ok;
+        b.classList.add(ok ? 'right' : 'wrong');
+        setMsg(msg, ok ? t('qzRight') : t('qzWrong'), !ok);
+        if (!ok) return;
+        done[n] = true; if (x) x.hidden = false;
+        $$('button.qb', q).forEach(function (o) { o.disabled = true; });
+        if (Object.keys(done).length === qs.length) { box.hidden = false; setMsg(bm, t('qzDone')); }
+      });
+    });
+    var box = document.createElement('div'); box.className = 'qzsign'; box.hidden = true;
+    box.innerHTML = '<p class="bt">' + esc(t('qzSignTitle')) + '</p><p class="cap">' + esc(t('qzSignIntro')) + '</p>' +
+      '<label class="fl">' + esc(t('yourName')) + '<input class="fi" name="name" autocomplete="name"></label>' +
+      '<div class="brow"><button type="button" class="btn solid">' + esc(t('qzSign')) + '</button></div>' +
+      '<p class="msg" role="status" aria-live="polite"></p>';
+    qz.appendChild(box);
+    var name = $('[name=name]', box), btn = $('button', box), bm = $('.msg', box);
+    name.value = savedName();
+    var prev = null; try { prev = localStorage.getItem(K_TR + mod); } catch (e) {}
+    if (prev) { var pn = document.createElement('p'); pn.className = 'cap qzprev'; pn.textContent = t('qzSignedOn') + ' ' + prev + '.'; qz.insertBefore(pn, qz.firstChild); }
+    btn.addEventListener('click', function () {
+      var nm = name.value.trim();
+      if (!nm) { setMsg(bm, t('qzNeedName'), true); name.focus(); return; }
+      try { localStorage.setItem(K_NAME, nm); } catch (e) {}
+      var right = qs.filter(function (q, n) { return first[n]; }).length;
+      btn.disabled = true;
+      logSend({ type: 'Training sign-off', name: nm, page: enTitle(slug), section: sec ? enSecTitle(slug, sec.id) : mod,
+        details: 'Quiz: ' + right + ' of ' + qs.length + ' right on the first try', lang: LANG }).then(function (r) {
+        btn.disabled = false;
+        if (r !== 'failed') { try { localStorage.setItem(K_TR + mod, new Date().toLocaleDateString()); } catch (e) {} }
+        setMsg(bm, r === 'sent' ? t('qzSigned') : r === 'queued' ? t('queued') : t('sendFail'), r === 'failed');
+      });
+    });
   }
 
   /* ---------- printable PDF (encrypted like the site: dl/<name>.bin = 12-byte IV + AES-GCM ciphertext) ---------- */
