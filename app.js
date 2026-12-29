@@ -1,7 +1,7 @@
 /* Glamis Staff Help: unlocks the encrypted content bundle and renders it. */
 (function () {
   'use strict';
-  var VER = 'ebfc374a08';
+  var VER = 'f5ef8db647';
   var K_KEY = 'gdrh.k', K_SALT = 'gdrh.s', K_LANG = 'gdrh.lang', K_CL = 'gdrh.cl.', K_NAME = 'gdrh.name', K_Q = 'gdrh.q';
   var GROUPS = ['checklist', 'training', 'handbook', 'howto', 'quickref'];
 
@@ -754,6 +754,18 @@
       if (tb.parentNode.classList && tb.parentNode.classList.contains('tblwrap')) return;
       if (!tb.classList.contains('tbl')) tb.classList.add('tbl');
       var w = document.createElement('div'); w.className = 'tblwrap'; tb.parentNode.insertBefore(w, tb); w.appendChild(tb);
+    });
+    // lines to copy: <p class="cp">text</p> gets a Copy button (hold notes on the checklists)
+    $$('p.cp', root).forEach(function (el) {
+      var txt = el.textContent.trim(), b = document.createElement('button');
+      b.type = 'button'; b.className = 'cpb'; b.textContent = LANG === 'es' ? 'Copiar' : 'Copy';
+      b.addEventListener('click', function () {
+        copyText(txt).then(function (ok) {
+          b.textContent = ok ? (LANG === 'es' ? 'Copiado' : 'Copied') : (LANG === 'es' ? 'Cópialo a mano' : 'Copy it by hand');
+          setTimeout(function () { b.textContent = LANG === 'es' ? 'Copiar' : 'Copy'; }, 2000);
+        });
+      });
+      el.appendChild(b);
     });
     // continued step numbering: <ol class="steps" start="8">
     $$('ol.steps[start]', root).forEach(function (ol) {
