@@ -1,7 +1,7 @@
 /* Offline support: the site keeps working with a weak signal in the dunes.
    Pages and the encrypted bundle are network-first (fresh when online, cached when not); fonts and images are cache-first. */
-var CACHE = 'gdrh-a3a17f41bc';
-var CORE = ['./', 'index.html', 'app.css?v=a3a17f41bc', 'app.js?v=a3a17f41bc', 'fflate.min.js?v=a3a17f41bc', 'site.dat?v=a3a17f41bc',
+var CACHE = 'gdrh-ebfc374a08';
+var CORE = ['./', 'index.html', 'app.css?v=ebfc374a08', 'app.js?v=ebfc374a08', 'fflate.min.js?v=ebfc374a08', 'site.dat?v=ebfc374a08',
   'assets/img/logo-600.png', 'assets/img/logo-240.png', 'assets/img/utv-sand.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(CORE); }).then(function () { return self.skipWaiting(); }));
